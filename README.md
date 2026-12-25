@@ -14,6 +14,7 @@ managing the shared databases and cache. Everything starts with one command.
 | Kong database | `koer-kong-db` | *(internal)* | Kong control-plane state (dedicated Postgres) |
 | PostgreSQL 16 | `koer-postgres` | 5432 | Shared application database server |
 | Redis 7 | `koer-redis` | 6379 | Shared cache / session store |
+| Kafka 4 | `koer-kafka` | 127.0.0.1:9092 | Event broker (single node); topics come from `KAFKA_TOPICS` |
 
 Use **DBeaver** / **Redis Insight** to manage the data stores, and **Kong Manager**
 (`http://localhost:8002`) to inspect the gateway.
@@ -103,6 +104,7 @@ networks:
 
 - **Postgres**: `koer-postgres:5432`
 - **Redis**: `koer-redis:6379`
+- **Kafka**: `koer-kafka:9092` (`localhost:9092` from the host)
 - Public traffic goes through **Kong**: `http://koer-kong:8000` (or `localhost:8000` from the host)
 
 ## Commands

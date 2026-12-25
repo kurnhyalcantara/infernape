@@ -2,14 +2,14 @@
 
 ## help: Show this help message
 help:
-	@echo "Infernape - Local API Platform (Kong Gateway + Postgres + Redis)"
+	@echo "Infernape - Local API Platform (Kong Gateway + Postgres + Redis + Kafka)"
 	@echo ""
 	@echo "Usage: make [target]"
 	@echo ""
 	@echo "Targets:"
 	@sed -n 's/^## //p' $(MAKEFILE_LIST) | column -t -s ':'
 
-## up: Start the full platform (Postgres + Redis + Kong + Manager)
+## up: Start the full platform (Postgres + Redis + Kafka + Kong + Manager)
 up:
 	@echo "Starting platform..."
 	@docker compose up -d
@@ -17,6 +17,7 @@ up:
 	@echo "Platform ready:"
 	@echo "  Postgres:      localhost:$${POSTGRES_PORT:-5432}"
 	@echo "  Redis:         localhost:$${REDIS_PORT:-6379}"
+	@echo "  Kafka:         localhost:$${KAFKA_PORT:-9092}"
 	@echo "  Kong proxy:    http://localhost:$${KONG_PROXY_PORT:-8000}"
 	@echo "  Kong admin:    http://localhost:$${KONG_ADMIN_PORT:-8001} (loopback only)"
 	@echo "  Kong Manager:  http://localhost:$${KONG_MANAGER_PORT:-8002}"

@@ -19,6 +19,7 @@ flowchart TB
         P8002["Kong Manager UI :8002"]
         P5432["Postgres :5432"]
         P6379["Redis :6379"]
+        P9092["Kafka :9092 (127.0.0.1 only)"]
     end
 
     subgraph net["koer-network (bridge)"]
@@ -34,6 +35,8 @@ flowchart TB
 
         PG[("koer-postgres<br/>app databases")]
         Redis[("koer-redis")]
+        Kafka[("koer-kafka")]
+        Temtem["temtem<br/>(service template)"]
     end
 
     Client -->|"Authorization: Bearer <jwt>"| P8000 --> Kong
@@ -41,6 +44,7 @@ flowchart TB
     Auth -->|"200 {id,email,role,permissions}"| Kong
     Kong -->|"2. inject X-User-* headers"| Prod
     Kong --> Task
+    Kong --> Temtem
     Kong --> Echo
     Kong --> Auth
 
@@ -50,6 +54,7 @@ flowchart TB
     Auth --> PG & Redis
     Prod --> PG
     Task --> PG
+    Temtem --> PG & Redis & Kafka
     P8002 --> Kong
     P8001 --> Kong
 ```
@@ -64,6 +69,7 @@ flowchart TB
 | Postgres (apps)  | `koer-postgres`    | 5432                 | Application databases                |
 | Postgres (Kong)  | `koer-kong-db`     | *(internal)*         | Kong control-plane state             |
 | Redis            | `koer-redis`       | 6379                 | Cache / session store                |
+| Kafka            | `koer-kafka`       | 127.0.0.1:9092       | Event broker, plaintext (local only) |
 
 ---
 
@@ -214,6 +220,7 @@ host/port and update `.env`.
 
 ```
 postgres ─┐  redis ─┐                 (independent)
+kafka (healthy) ─> kafka-topics (create KAFKA_TOPICS, exit 0)
 kong-database (healthy)
         └─> kong-migrations (bootstrap, exit 0)
                 └─> kong (healthy)

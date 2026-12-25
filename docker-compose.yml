@@ -45,6 +45,59 @@ services:
     networks:
       - koer-network
 
+  # Single-node Kafka (KRaft, no ZooKeeper). Containers use koer-kafka:9092;
+  # the host uses localhost:${KAFKA_PORT:-9092} through the EXTERNAL listener.
+  kafka:
+    image: apache/kafka:${KAFKA_VERSION:-4.1.1}
+    container_name: koer-kafka
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:-9092}:19092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://koer-kafka:9092,EXTERNAL://localhost:${KAFKA_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topics are listed in KAFKA_TOPICS, so a typo fails instead of creating one.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9092"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks:
+      - koer-network
+
+  # One-shot: create the topics listed in KAFKA_TOPICS, then exit. Existing
+  # topics are left untouched (partition counts must not change once in use).
+  kafka-topics:
+    image: apache/kafka:${KAFKA_VERSION:-4.1.1}
+    container_name: koer-kafka-topics
+    command: ["sh", "/create-topics.sh"]
+    environment:
+      KAFKA_TOPICS: ${KAFKA_TOPICS:-temtem.events}
+      KAFKA_PARTITIONS: ${KAFKA_PARTITIONS:-3}
+    volumes:
+      - ./scripts/create-topics.sh:/create-topics.sh:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: on-failure
+    networks:
+      - koer-network
+
   # ---------------------------------------------------------------------------
   # Kong control plane (dedicated Postgres — isolated from application data)
   # ---------------------------------------------------------------------------
@@ -166,6 +219,8 @@ volumes:
   postgres_data:
     driver: local
   redis_data:
+    driver: local
+  kafka_data:
     driver: local
   kong_db_data:
     driver: local
