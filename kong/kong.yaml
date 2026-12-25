@@ -21,17 +21,16 @@ services:
         strip_path: true
         tags: [baseline]
 
-  # temtem session service. Public like auth-service — it issues/validates its
-  # OWN JWTs (CreateSession/RefreshSession mint tokens; GetSession/RevokeSession
-  # are guarded by temtem's own middleware), so NO forward-auth here. Kong just
-  # forwards the Authorization header. REST grpc-gateway listens on :8080.
-  - name: session-service
+  # temtem service template. No forward-auth yet: endpoints that need a user
+  # answer 401 until the Authentication service can inject X-Authenticated-User.
+  # The path is kept as-is, because temtem serves /api/v1/... itself.
+  - name: temtem-service
     url: http://temtem:8080
     tags: [baseline]
     routes:
-      - name: session-route
-        paths: [/api/session]
-        strip_path: true
+      - name: temtem-example-route
+        paths: [/api/v1/example]
+        strip_path: false
         tags: [baseline]
 
   # Protected business service. forward-auth verifies the token via araquanid
@@ -93,3 +92,4 @@ plugins:
           - X-User-Email
           - X-User-Role
           - X-User-Permissions
+          - X-Authenticated-User
